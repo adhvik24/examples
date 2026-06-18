@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Image Resizer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>AI Image Resizer</h1>
+      <p class="subtitle">Upload an image, resize it in your browser, preview, and download.</p>
+
+      <section class="card">
+        <label class="file-label" for="imageInput">Choose image</label>
+        <input id="imageInput" type="file" accept="image/*" />
+
+        <div id="meta" class="meta hidden"></div>
+
+        <div class="controls">
+          <div class="field">
+            <label for="widthInput">Width (px)</label>
+            <input id="widthInput" type="number" min="1" placeholder="e.g. 800" />
+          </div>
+
+          <div class="field">
+            <label for="heightInput">Height (px)</label>
+            <input id="heightInput" type="number" min="1" placeholder="e.g. 600" />
+          </div>
+
+          <div class="field">
+            <label for="scaleInput">Scale (%)</label>
+            <input id="scaleInput" type="number" min="1" max="1000" value="100" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="resizeBtn" disabled>Resize</button>
+          <button id="downloadBtn" disabled>Download resized image</button>
+        </div>
+      </section>
+
+      <section class="preview-grid">
+        <div class="preview card">
+          <h2>Original</h2>
+          <img id="originalPreview" alt="Original preview" />
+        </div>
+        <div class="preview card">
+          <h2>Resized</h2>
+          <img id="resizedPreview" alt="Resized preview" />
+        </div>
+      </section>
+
+      <canvas id="canvas" class="hidden"></canvas>
+      <p id="status" class="status"></p>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
