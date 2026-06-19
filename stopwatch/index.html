@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stopwatch</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f0f14;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #e8e8f0;
+    }
+
+    .card {
+      width: 380px;
+      background: #1a1a24;
+      border-radius: 20px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+      overflow: hidden;
+      padding: 40px 32px 32px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #7878a0;
+      margin-bottom: 28px;
+    }
+
+    /* ── Display ── */
+    .display {
+      text-align: center;
+      font-size: 64px;
+      font-weight: 200;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      color: #f0f0ff;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .millis {
+      text-align: center;
+      font-size: 28px;
+      font-weight: 300;
+      color: #5a5a80;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 36px;
+    }
+
+    /* ── Buttons ── */
+    .controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      border-radius: 50px;
+      padding: 13px 28px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+    }
+
+    button:active { transform: scale(0.96); }
+
+    .btn-start {
+      background: #4f6ef7;
+      color: #fff;
+      box-shadow: 0 6px 24px rgba(79,110,247,0.4);
+    }
+    .btn-start:hover { box-shadow: 0 8px 28px rgba(79,110,247,0.55); transform: translateY(-2px); }
+
+    .btn-stop {
+      background: #e85d5d;
+      color: #fff;
+      box-shadow: 0 6px 24px rgba(232,93,93,0.4);
+    }
+    .btn-stop:hover { box-shadow: 0 8px 28px rgba(232,93,93,0.55); transform: translateY(-2px); }
+
+    .btn-lap {
+      background: #2a2a38;
+      color: #a0a0c0;
+      border: 1px solid #34344a;
+    }
+    .btn-lap:hover { background: #323244; transform: translateY(-2px); }
+
+    .btn-reset {
+      background: #2a2a38;
+      color: #a0a0c0;
+      border: 1px solid #34344a;
+    }
+    .btn-reset:hover { background: #32324a; transform: translateY(-2px); }
+
+    button:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+
+    /* ── Lap list ── */
+    .laps-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #44445a;
+      padding: 0 4px 10px;
+      border-bottom: 1px solid #22223a;
+    }
+
+    .laps {
+      max-height: 220px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #2e2e46 transparent;
+    }
+
+    .laps::-webkit-scrollbar { width: 4px; }
+    .laps::-webkit-scrollbar-thumb { background: #2e2e46; border-radius: 4px; }
+
+    .lap-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 4px;
+      border-bottom: 1px solid #1e1e2e;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      animation: fadeSlideIn 0.2s ease;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .lap-num { color: #44445a; font-size: 12px; font-weight: 600; min-width: 32px; }
+    .lap-split { color: #7878a0; }
+    .lap-total { color: #c0c0e0; font-weight: 500; }
+
+    .lap-row.fastest .lap-split { color: #4ecb8d; }
+    .lap-row.slowest  .lap-split { color: #e85d5d; }
+
+    .no-laps {
+      text-align: center;
+      padding: 24px 0 8px;
+      font-size: 13px;
+      color: #2e2e46;
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>Stopwatch</h1>
+
+  <div class="display" id="display">00:00</div>
+  <div class="millis" id="millis">.000</div>
+
+  <div class="controls">
+    <button class="btn-start" id="btnStart">Start</button>
+    <button class="btn-stop"  id="btnStop"  disabled>Stop</button>
+    <button class="btn-lap"   id="btnLap"   disabled>Lap</button>
+    <button class="btn-reset" id="btnReset" disabled>Reset</button>
+  </div>
+
+  <div class="laps-header" id="lapsHeader" style="display:none">
+    <span>Lap</span><span>Split</span><span>Total</span>
+  </div>
+  <div class="laps" id="lapList">
+    <div class="no-laps" id="noLaps">No laps yet</div>
+  </div>
+</div>
+
+<script>
+  /* ── State ── */
+  let startTime   = 0;   // performance.now() when last started
+  let accumulated = 0;   // ms accumulated before last stop
+  let lapMark     = 0;   // accumulated ms at start of current lap
+  let running     = false;
+  let rafId       = null;
+
+  /* ── DOM refs ── */
+  const display    = document.getElementById('display');
+  const millisEl   = document.getElementById('millis');
+  const btnStart   = document.getElementById('btnStart');
+  const btnStop    = document.getElementById('btnStop');
+  const btnLap     = document.getElementById('btnLap');
+  const btnReset   = document.getElementById('btnReset');
+  const lapList    = document.getElementById('lapList');
+  const noLaps     = document.getElementById('noLaps');
+  const lapsHeader = document.getElementById('lapsHeader');
+
+  let laps = [];   // array of split-ms values
+
+  /* ── Formatting ── */
+  function pad(n, w = 2) { return String(Math.floor(n)).padStart(w, '0'); }
+
+  function formatTime(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const min = Math.floor(totalSec / 60);
+    const sec = totalSec % 60;
+    return `${pad(min)}:${pad(sec)}`;
+  }
+
+  function formatMillis(ms) {
+    return '.' + pad(ms % 1000, 3);
+  }
+
+  /* ── Render loop ── */
+  function tick() {
+    const elapsed = accumulated + (performance.now() - startTime);
+    display.textContent  = formatTime(elapsed);
+    millisEl.textContent = formatMillis(elapsed);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  /* ── Controls ── */
+  btnStart.addEventListener('click', () => {
+    if (running) return;
+    running   = true;
+    startTime = performance.now();
+    rafId     = requestAnimationFrame(tick);
+    btnStart.disabled = true;
+    btnStop.disabled  = false;
+    btnLap.disabled   = false;
+    btnReset.disabled = true;
+  });
+
+  btnStop.addEventListener('click', () => {
+    if (!running) return;
+    running      = false;
+    accumulated += performance.now() - startTime;
+    cancelAnimationFrame(rafId);
+    btnStart.disabled = false;
+    btnStop.disabled  = true;
+    btnLap.disabled   = true;
+    btnReset.disabled = false;
+  });
+
+  btnLap.addEventListener('click', () => {
+    if (!running) return;
+    const total   = accumulated + (performance.now() - startTime);
+    const split   = total - lapMark;
+    lapMark       = total;
+    laps.unshift({ split, total });    // newest on top
+    renderLaps();
+  });
+
+  btnReset.addEventListener('click', () => {
+    accumulated = 0;
+    lapMark     = 0;
+    laps        = [];
+    display.textContent  = '00:00';
+    millisEl.textContent = '.000';
+    btnStart.disabled = false;
+    btnStop.disabled  = true;
+    btnLap.disabled   = true;
+    btnReset.disabled = true;
+    renderLaps();
+  });
+
+  /* ── Lap rendering ── */
+  function renderLaps() {
+    if (laps.length === 0) {
+      lapsHeader.style.display = 'none';
+      lapList.innerHTML = '';
+      lapList.appendChild(noLaps);
+      return;
+    }
+
+    lapsHeader.style.display = 'flex';
+
+    // Identify fastest / slowest by split time
+    const splits  = laps.map(l => l.split);
+    const fastest = Math.min(...splits);
+    const slowest = Math.max(...splits);
+
+    lapList.innerHTML = '';
+    laps.forEach((lap, idx) => {
+      const lapNum = laps.length - idx;   // laps stored newest-first
+      const row = document.createElement('div');
+      row.className = 'lap-row';
+      if (laps.length > 1) {
+        if (lap.split === fastest) row.classList.add('fastest');
+        else if (lap.split === slowest) row.classList.add('slowest');
+      }
+      row.innerHTML = `
+        <span class="lap-num">${pad(lapNum)}</span>
+        <span class="lap-split">${formatTime(lap.split)}${formatMillis(lap.split)}</span>
+        <span class="lap-total">${formatTime(lap.total)}${formatMillis(lap.total)}</span>
+      `;
+      lapList.appendChild(row);
+    });
+  }
+</script>
+</body>
+</html>
