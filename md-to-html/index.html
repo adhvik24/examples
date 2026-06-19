@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Markdown to HTML Converter</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 12px;
+    }
+
+    button {
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 500;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #334155;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      height: calc(100vh - 140px);
+      min-height: 500px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 12px 16px;
+      background: rgba(0, 0, 0, 0.2);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-header .label {
+      color: var(--text-muted);
+      font-weight: 400;
+      font-size: 12px;
+      margin-left: auto;
+    }
+
+    .textarea-wrapper {
+      flex: 1;
+      display: flex;
+      padding: 16px;
+    }
+
+    #markdown-input {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      resize: none;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      outline: none;
+    }
+
+    #markdown-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .preview-wrapper {
+      flex: 1;
+      padding: 16px;
+      overflow: auto;
+      background: #0f172a;
+    }
+
+    #preview {
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    #preview h1, #preview h2, #preview h3, #preview h4, #preview h5, #preview h6 {
+      margin-top: 1.5em;
+      margin-bottom: 0.5em;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    #preview h1 { font-size: 1.75em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
+    #preview h2 { font-size: 1.5em; border-bottom: 1px solid var(--border); padding-bottom: 0.2em; }
+    #preview h3 { font-size: 1.25em; }
+    #preview h4 { font-size: 1.1em; }
+    #preview h5 { font-size: 1em; }
+    #preview h6 { font-size: 0.9em; color: var(--text-muted); }
+
+    #preview p {
+      margin: 1em 0;
+    }
+
+    #preview ul, #preview ol {
+      padding-left: 1.5em;
+      margin: 1em 0;
+    }
+
+    #preview li {
+      margin: 0.3em 0;
+    }
+
+    #preview blockquote {
+      margin: 1em 0;
+      padding-left: 1em;
+      border-left: 3px solid var(--accent);
+      color: var(--text-muted);
+    }
+
+    #preview code {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 0.1em 0.4em;
+      border-radius: 4px;
+      font-family: 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+      font-size: 0.9em;
+    }
+
+    #preview pre {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 1em;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 1em 0;
+    }
+
+    #preview pre code {
+      background: none;
+      padding: 0;
+    }
+
+    #preview a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    #preview a:hover {
+      text-decoration: underline;
+    }
+
+    #preview table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1em 0;
+    }
+
+    #preview th, #preview td {
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      text-align: left;
+    }
+
+    #preview th {
+      background: rgba(255, 255, 255, 0.05);
+      font-weight: 600;
+    }
+
+    #preview hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.5em 0;
+    }
+
+    #preview img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 900px) {
+      .main {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .panel {
+        height: 400px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Markdown → HTML</h1>
+      <div class="toolbar">
+        <button class="btn-secondary" id="clear-btn">Clear</button>
+        <button class="btn-primary" id="copy-btn">Copy HTML</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <div class="panel">
+        <div class="panel-header">
+          Markdown <span class="label">Input</span>
+        </div>
+        <div class="textarea-wrapper">
+          <textarea id="markdown-input" spellcheck="false" placeholder="Type or paste markdown here..."></textarea>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          Preview <span class="label">HTML</span>
+        </div>
+        <div class="preview-wrapper" id="preview-wrapper">
+          <div id="preview"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Simple Markdown parser (no external dependencies)
+    function parseMarkdown(md) {
+      if (!md) return '';
+
+      let html = md;
+
+      // Escape HTML
+      html = html.replace(/&/g, '&amp;')
+                 .replace(/</g, '&lt;')
+                 .replace(/>/g, '&gt;');
+
+      // Code blocks (```)
+      const codeBlocks = [];
+      html = html.replace(/```(\w*)\n?([\s\S]*?)```/g, (match, lang, code) => {
+        const index = codeBlocks.length;
+        codeBlocks.push(`<pre><code${lang ? ` class="language-${lang}"` : ''}>${code.trim()}</code></pre>`);
+        return `CODEBLOCK_${index}`;
+      });
+
+      // Inline code (`)
+      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+      // Headers
+      html = html.replace(/^######\s+(.*)$/gm, '<h6>$1</h6>');
+      html = html.replace(/^#####\s+(.*)$/gm, '<h5>$1</h5>');
+      html = html.replace(/^####\s+(.*)$/gm, '<h4>$1</h4>');
+      html = html.replace(/^###\s+(.*)$/gm, '<h3>$1</h3>');
+      html = html.replace(/^##\s+(.*)$/gm, '<h2>$1</h2>');
+      html = html.replace(/^#\s+(.*)$/gm, '<h1>$1</h1>');
+
+      // Horizontal rule
+      html = html.replace(/^\s*[-*_]{3,}\s*$/gm, '<hr>');
+
+      // Blockquotes
+      html = html.replace(/^\s*>\s+(.*)$/gm, '<blockquote>$1</blockquote>');
+      // Merge consecutive blockquotes
+      html = html.replace(/<\/blockquote>\s*<blockquote>/g, '<br>');
+
+      // Unordered lists
+      html = html.replace(/^\s*[-*+]\s+(.*)$/gm, '<li>$1</li>');
+      html = html.replace(/(<li>.*<\/li>\s*)+/gs, (match) => {
+        return '<ul>' + match + '</ul>';
+      });
+
+      // Ordered lists
+      html = html.replace(/^\s*\d+\.\s+(.*)$/gm, '<li>$1</li>');
+      html = html.replace(/(<li>.*<\/li>\s*)+/gs, (match) => {
+        // Only wrap if not already inside ul (rough heuristic)
+        if (!match.includes('<ul>')) {
+          return '<ol>' + match + '</ol>';
+        }
+        return match;
+      });
+
+      // Links [text](url)
+      html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+
+      // Images ![alt](url)
+      html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">');
+
+      // Bold and italic (** / * / __ / _)
+      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+      html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      html = html.replace(/_([^_]+)_/g, '<em>$1</em>');
+
+      // Strikethrough
+      html = html.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+
+      // Paragraphs: split by blank lines
+      const blocks = html.split(/\n\s*\n/).filter(Boolean);
+      html = blocks.map(block => {
+        const trimmed = block.trim();
+        // Skip if it's already a block element
+        if (/^<(h[1-6]|ul|ol|li|blockquote|pre|hr|table|img)/.test(trimmed)) {
+          return trimmed;
+        }
+        // Handle single line breaks within paragraphs
+        const withBreaks = trimmed.replace(/\n/g, '<br>');
+        return `<p>${withBreaks}</p>`;
+      }).join('\n');
+
+      // Restore code blocks
+      html = html.replace(/CODEBLOCK_(\d+)/g, (m, i) => codeBlocks[parseInt(i, 10)] || '');
+
+      return html;
+    }
+
+    // Elements
+    const input = document.getElementById('markdown-input');
+    const preview = document.getElementById('preview');
+    const copyBtn = document.getElementById('copy-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const toast = document.getElementById('toast');
+
+    // Live preview
+    let debounceTimer;
+    function updatePreview() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        const md = input.value;
+        preview.innerHTML = parseMarkdown(md);
+      }, 60);
+    }
+
+    input.addEventListener('input', updatePreview);
+
+    // Copy HTML
+    copyBtn.addEventListener('click', async () => {
+      const html = preview.innerHTML || '';
+      try {
+        await navigator.clipboard.writeText(html);
+        showToast('HTML copied to clipboard');
+      } catch (err) {
+        // Fallback
+        const textarea = document.createElement('textarea');
+        textarea.value = html;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('HTML copied to clipboard');
+      }
+    });
+
+    // Clear
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      preview.innerHTML = '';
+      input.focus();
+    });
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 1800);
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        copyBtn.click();
+      }
+      if (e.key === 'Escape' && document.activeElement === input) {
+        clearBtn.click();
+      }
+    });
+
+    // Seed with example content
+    const example = `# Welcome
+
+Type some **markdown** on the left.
+
+## Features
+
+- Live preview
+- Copy HTML button
+- No dependencies
+
+### Supported syntax
+
+1. Headers (\`#\`)
+2. **Bold** and *italic*
+3. \`inline code\` and blocks
+4. [Links](https://example.com)
+5. Lists, blockquotes, and more
+
+> This is a blockquote.
+
+\`\`\`js
+console.log("Hello, world!");
+\`\`\`
+`;
+    input.value = example;
+    preview.innerHTML = parseMarkdown(example);
+
+    // Focus input on load
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  </script>
+</body>
+</html>
