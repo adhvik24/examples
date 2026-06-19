@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Image Resizer</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header>
+        <h1>AI Image Resizer</h1>
+        <p>Upload an image, set dimensions or scale, preview, and download.</p>
+      </header>
+
+      <section class="card controls">
+        <div class="field">
+          <label for="imageInput">Upload Image</label>
+          <input id="imageInput" type="file" accept="image/*" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="mode">Resize Mode</label>
+            <select id="mode">
+              <option value="dimensions">Width / Height</option>
+              <option value="scale">Scale (%)</option>
+            </select>
+          </div>
+
+          <div class="field" id="scaleField" hidden>
+            <label for="scalePercent">Scale (%)</label>
+            <input id="scalePercent" type="number" min="1" max="500" value="100" />
+          </div>
+        </div>
+
+        <div class="field-row" id="dimensionFields">
+          <div class="field">
+            <label for="targetWidth">Width (px)</label>
+            <input id="targetWidth" type="number" min="1" placeholder="e.g. 1200" />
+          </div>
+          <div class="field">
+            <label for="targetHeight">Height (px)</label>
+            <input id="targetHeight" type="number" min="1" placeholder="e.g. 800" />
+          </div>
+        </div>
+
+        <div class="field checkbox-field">
+          <label>
+            <input id="lockAspectRatio" type="checkbox" checked />
+            Keep aspect ratio (dimension mode)
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="resizeBtn" disabled>Resize Image</button>
+          <button id="downloadBtn" disabled>Download Resized Image</button>
+        </div>
+
+        <p id="status" class="status" aria-live="polite">Please upload an image to begin.</p>
+      </section>
+
+      <section class="preview-grid">
+        <article class="card preview">
+          <h2>Original</h2>
+          <div class="image-wrap">
+            <img id="originalPreview" alt="Original preview" />
+          </div>
+          <p id="originalMeta" class="meta">No image loaded.</p>
+        </article>
+
+        <article class="card preview">
+          <h2>Resized</h2>
+          <div class="image-wrap">
+            <img id="resizedPreview" alt="Resized preview" />
+          </div>
+          <p id="resizedMeta" class="meta">No resized image yet.</p>
+        </article>
+      </section>
+    </main>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
