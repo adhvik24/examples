@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Image Resizer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <h1>AI Image Resizer</h1>
+      <p class="subtitle">Resize images client-side using your browser.</p>
+
+      <section class="card">
+        <label for="imageInput" class="label">Upload image</label>
+        <input id="imageInput" type="file" accept="image/*" />
+        <p id="imageInfo" class="meta" aria-live="polite"></p>
+      </section>
+
+      <section class="card controls">
+        <div class="mode-row">
+          <label>
+            <input type="radio" name="resizeMode" value="dimensions" checked />
+            By dimensions
+          </label>
+          <label>
+            <input type="radio" name="resizeMode" value="scale" />
+            By scale %
+          </label>
+        </div>
+
+        <div id="dimensionsControls" class="grid">
+          <label class="label" for="targetWidth">Target width (px)</label>
+          <input id="targetWidth" type="number" min="1" step="1" />
+          <label class="label" for="targetHeight">Target height (px)</label>
+          <input id="targetHeight" type="number" min="1" step="1" />
+        </div>
+
+        <div id="scaleControls" class="grid hidden">
+          <label class="label" for="scalePercent">Scale (%)</label>
+          <input id="scalePercent" type="number" min="1" max="500" step="1" value="100" />
+        </div>
+
+        <button id="resizeBtn" type="button" disabled>Resize Image</button>
+      </section>
+
+      <section class="card preview">
+        <h2>Preview</h2>
+        <div class="preview-grid">
+          <div>
+            <h3>Original</h3>
+            <img id="originalPreview" alt="Original preview" />
+          </div>
+          <div>
+            <h3>Resized</h3>
+            <img id="resizedPreview" alt="Resized preview" />
+          </div>
+        </div>
+        <a id="downloadBtn" class="download disabled" download="resized-image.png">Download Resized Image</a>
+      </section>
+
+      <canvas id="canvas" class="hidden"></canvas>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
