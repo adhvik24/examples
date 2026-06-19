@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>md-to-html • Markdown to HTML</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #16191f;
+      --border: #252a33;
+      --text: #e6e8ec;
+      --muted: #8b92a0;
+      --accent: #5b9cff;
+      --accent-hover: #4a86e8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: #0a0c10;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
+
+    .header .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.1s ease;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background: #1e232b;
+      border-color: #353c48;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .pane:last-child {
+      border-right: none;
+    }
+
+    .pane-header {
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .textarea {
+      flex: 1;
+      width: 100%;
+      padding: 16px;
+      border: none;
+      resize: none;
+      background: #0f1115;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 14px;
+      line-height: 1.55;
+      outline: none;
+    }
+
+    .textarea::placeholder {
+      color: #5a6270;
+    }
+
+    .preview {
+      flex: 1;
+      padding: 16px 20px;
+      overflow: auto;
+      background: #0f1115;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    .preview h1, .preview h2, .preview h3, .preview h4 {
+      margin-top: 1.4em;
+      margin-bottom: 0.4em;
+      line-height: 1.25;
+    }
+
+    .preview h1 { font-size: 1.75em; }
+    .preview h2 { font-size: 1.45em; }
+    .preview h3 { font-size: 1.2em; }
+
+    .preview p {
+      margin: 0.6em 0;
+    }
+
+    .preview ul, .preview ol {
+      padding-left: 1.6em;
+      margin: 0.5em 0;
+    }
+
+    .preview li {
+      margin: 0.2em 0;
+    }
+
+    .preview blockquote {
+      margin: 1em 0;
+      padding: 0.1em 0 0.1em 1em;
+      border-left: 3px solid #3a4455;
+      color: #a3abb8;
+    }
+
+    .preview code {
+      background: #1a1e26;
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+      font-size: 0.9em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .preview pre {
+      background: #16191f;
+      padding: 14px;
+      border-radius: 6px;
+      overflow-x: auto;
+      margin: 1em 0;
+    }
+
+    .preview pre code {
+      background: none;
+      padding: 0;
+      border-radius: 0;
+    }
+
+    .preview a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .preview a:hover {
+      text-decoration: underline;
+    }
+
+    .preview hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.5em 0;
+    }
+
+    .preview img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+
+    .status {
+      font-size: 11px;
+      color: #5f6878;
+      padding: 0 4px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e232b;
+      color: #c5c9d1;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      border: 1px solid #353c48;
+      opacity: 0;
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 800px) {
+      .main {
+        flex-direction: column;
+      }
+      .pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .pane:last-child {
+        border-bottom: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div style="display: flex; align-items: center;">
+      <h1>md-to-html</h1>
+      <span class="subtitle">live markdown → html</span>
+    </div>
+    <button id="copyBtn" class="btn btn-primary">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+      Copy HTML
+    </button>
+  </header>
+
+  <div class="main">
+    <div class="pane">
+      <div class="pane-header">
+        <span>Markdown</span>
+        <span class="status" id="inputStatus">Live preview enabled</span>
+      </div>
+      <textarea id="markdown" class="textarea" spellcheck="false" placeholder="Type markdown here..."></textarea>
+    </div>
+
+    <div class="pane">
+      <div class="pane-header">
+        <span>Preview</span>
+        <span class="status" id="previewStatus"></span>
+      </div>
+      <div id="preview" class="preview"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">HTML copied to clipboard</div>
+
+  <script>
+    // Simple markdown to HTML converter (no external dependencies)
+    function mdToHtml(md) {
+      if (!md) return '';
+
+      // Escape HTML entities first
+      let html = md
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      // Store code blocks temporarily
+      const codeBlocks = [];
+      html = html.replace(/```([\s\S]*?)```/g, (match, code) => {
+        const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`;
+        codeBlocks.push('<pre><code>' + code.trim() + '</code></pre>');
+        return placeholder;
+      });
+
+      const lines = html.split('\n');
+      const result = [];
+      let inList = false;
+      let listType = null; // 'ul' or 'ol'
+      let inParagraph = false;
+
+      function closeList() {
+        if (inList) {
+          result.push('</' + listType + '>');
+          inList = false;
+          listType = null;
+        }
+      }
+
+      function closeParagraph() {
+        if (inParagraph) {
+          result.push('</p>');
+          inParagraph = false;
+        }
+      }
+
+      function processInline(text) {
+        // Inline code
+        text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+        // Bold (** or __)
+        text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        text = text.replace(/__(.+?)__/g, '<strong>$1</strong>');
+
+        // Italic (* or _)
+        text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
+        text = text.replace(/_(.+?)_/g, '<em>$1</em>');
+
+        // Links [text](url)
+        text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+
+        // Images ![alt](url)
+        text = text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">');
+
+        return text;
+      }
+
+      for (let i = 0; i < lines.length; i++) {
+        let line = lines[i];
+        const trimmed = line.trim();
+
+        // Horizontal rule
+        if (/^(-{3,}|_{3,}|\*{3,})$/.test(trimmed)) {
+          closeList();
+          closeParagraph();
+          result.push('<hr>');
+          continue;
+        }
+
+        // Headings
+        const hMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
+        if (hMatch) {
+          closeList();
+          closeParagraph();
+          const level = hMatch[1].length;
+          const content = processInline(hMatch[2]);
+          result.push('<h' + level + '>' + content + '</h' + level + '>');
+          continue;
+        }
+
+        // Blockquote
+        if (trimmed.startsWith('>')) {
+          closeList();
+          closeParagraph();
+          const content = processInline(trimmed.replace(/^>\s?/, ''));
+          result.push('<blockquote>' + content + '</blockquote>');
+          continue;
+        }
+
+        // Unordered list
+        const ulMatch = trimmed.match(/^[-*+]\s+(.+)$/);
+        if (ulMatch) {
+          if (!inList || listType !== 'ul') {
+            closeList();
+            closeParagraph();
+            result.push('<ul>');
+            inList = true;
+            listType = 'ul';
+          }
+          result.push('<li>' + processInline(ulMatch[1]) + '</li>');
+          continue;
+        }
+
+        // Ordered list
+        const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+        if (olMatch) {
+          if (!inList || listType !== 'ol') {
+            closeList();
+            closeParagraph();
+            result.push('<ol>');
+            inList = true;
+            listType = 'ol';
+          }
+          result.push('<li>' + processInline(olMatch[1]) + '</li>');
+          continue;
+        }
+
+        // Empty line
+        if (trimmed === '') {
+          closeList();
+          closeParagraph();
+          continue;
+        }
+
+        // Regular paragraph text
+        closeList();
+        if (!inParagraph) {
+          result.push('<p>');
+          inParagraph = true;
+        } else {
+          result.push('<br>');
+        }
+        result.push(processInline(trimmed));
+      }
+
+      closeList();
+      closeParagraph();
+
+      // Restore code blocks
+      let final = result.join('\n');
+      codeBlocks.forEach((block, idx) => {
+        final = final.replace('__CODE_BLOCK_' + idx + '__', block);
+      });
+
+      return final;
+    }
+
+    // DOM elements
+    const input = document.getElementById('markdown');
+    const preview = document.getElementById('preview');
+    const copyBtn = document.getElementById('copyBtn');
+    const toast = document.getElementById('toast');
+
+    // Default sample markdown
+    const defaultMarkdown = `# Welcome to md-to-html
+
+A lightweight, self-contained markdown to HTML converter.
+
+## Features
+- Real-time preview
+- **Bold** and *italic* text
+- [Links](https://example.com) and images
+- Inline \`code\` and blocks
+- Lists, blockquotes, and more
+
+### Quick example
+
+- Item one
+- Item two
+  - Nested item
+
+1. First
+2. Second
+
+> This is a blockquote
+
+\`\`\`js
+function hello() {
+  console.log("Hello world");
+}
+\`\`\`
+
+---
+
+Type in the left panel to see changes instantly.`;
+
+    // Render function
+    let renderTimer = null;
+
+    function render() {
+      const html = mdToHtml(input.value);
+      preview.innerHTML = html || '<p style="color:#5f6878">Preview will appear here…</p>';
+    }
+
+    function scheduleRender() {
+      clearTimeout(renderTimer);
+      renderTimer = setTimeout(render, 60);
+    }
+
+    // Copy HTML to clipboard
+    async function copyHtml() {
+      const html = mdToHtml(input.value);
+      if (!html) {
+        showToast('Nothing to copy');
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(html);
+        showToast('HTML copied to clipboard');
+      } catch (err) {
+        // Fallback for older browsers / restricted environments
+        const ta = document.createElement('textarea');
+        ta.value = html;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('HTML copied to clipboard');
+        } catch (e) {
+          showToast('Failed to copy');
+        }
+        document.body.removeChild(ta);
+      }
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 1800);
+    }
+
+    // Event listeners
+    input.addEventListener('input', scheduleRender);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
+        input.value = input.value.substring(0, start) + '  ' + input.value.substring(end);
+        input.selectionStart = input.selectionEnd = start + 2;
+        scheduleRender();
+      }
+    });
+
+    copyBtn.addEventListener('click', copyHtml);
+
+    // Keyboard shortcut: Cmd/Ctrl + K to copy
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        copyHtml();
+      }
+    });
+
+    // Initialize
+    input.value = defaultMarkdown;
+    render();
+
+    // Show a small hint in the preview status
+    document.getElementById('previewStatus').textContent = 'updates live';
+  </script>
+</body>
+</html>
