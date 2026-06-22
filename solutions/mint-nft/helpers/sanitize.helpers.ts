@@ -1,50 +1,58 @@
 import * as nsfwjs from 'nsfwjs'
+import pica from 'pica'
 
-export const resizeImage = (
+const picaInstance = pica()
+
+function loadImage(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      resolve(img)
+    }
+    img.onerror = (err) => {
+      URL.revokeObjectURL(url)
+      reject(err)
+    }
+    img.src = url
+  })
+}
+
+export const resizeImage = async (
   file: File,
   maxWidth: number,
   maxHeight: number
-): Promise<any> => {
-  return new Promise((resolve, reject) => {
-    let image = new Image()
-    image.src = URL.createObjectURL(file)
+): Promise<HTMLCanvasElement> => {
+  const img = await loadImage(file)
+  const { width, height } = img
 
-    image.onload = () => {
-      let canvas = document.createElement('canvas')
-      let width = image.width
-      let height = image.height
+  let targetWidth = width
+  let targetHeight = height
 
-      if (width <= maxWidth && height <= maxHeight) {
-        let context = canvas.getContext('2d')
-
-        context!.drawImage(image, 0, 0, width, height)
-
-        resolve(canvas)
-        return
-      }
-
-      let newWidth
-      let newHeight
-
-      if (width > height) {
-        newHeight = height * (maxWidth / width)
-        newWidth = maxWidth
-      } else {
-        newWidth = width * (maxHeight / height)
-        newHeight = maxHeight
-      }
-
-      canvas.width = newWidth
-      canvas.height = newHeight
-
-      let context = canvas.getContext('2d')
-
-      context!.drawImage(image, 0, 0, newWidth, newHeight)
-
-      resolve(canvas)
+  if (width > maxWidth || height > maxHeight) {
+    if (width > height) {
+      targetWidth = maxWidth
+      targetHeight = Math.round(height * (maxWidth / width))
+    } else {
+      targetHeight = maxHeight
+      targetWidth = Math.round(width * (maxHeight / height))
     }
-    image.onerror = reject
-  })
+  }
+
+  const srcCanvas = document.createElement('canvas')
+  srcCanvas.width = width
+  srcCanvas.height = height
+  const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true })!
+  srcCtx.drawImage(img, 0, 0, width, height)
+
+  const destCanvas = document.createElement('canvas')
+  destCanvas.width = targetWidth
+  destCanvas.height = targetHeight
+
+  // Use pica for high-quality downscaling (important for ML model accuracy)
+  await picaInstance.resize(srcCanvas, destCanvas)
+  return destCanvas
 }
 
 /**
